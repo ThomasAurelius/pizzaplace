@@ -63,7 +63,8 @@
               "buildTarget": "heb:build:production"
             },
             "development": {
-              "buildTarget": "heb:build:development"
+              "buildTarget": "heb:build:development",
+              "proxyConfig": "proxy.conf.json"
             }
           },
           "defaultConfiguration": "development"
