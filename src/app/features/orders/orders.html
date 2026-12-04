@@ -1,0 +1,114 @@
+<div class="grid">
+  <section class="card">
+    <h1>Build your pizza</h1>
+
+    @if (confirmation(); as c) {
+      <div class="alert success" role="status" aria-live="polite">
+        <strong>Order placed!</strong>
+        <span>
+          @if (orderId(c) !== undefined) {
+            Order #{{ orderId(c) }}:
+          }
+          {{ c.Size }} {{ c.Crust }} {{ c.Flavor }} for table {{ c.Table_No }}.
+        </span>
+        <div class="row">
+          @if (orderId(c) !== undefined) {
+            <button type="button" class="danger" (click)="cancel(c)" [disabled]="cancelling() === orderId(c)">
+              {{ cancelling() === orderId(c) ? 'Cancelling…' : 'Cancel this order' }}
+            </button>
+          }
+          <button type="button" class="ghost" (click)="dismissConfirmation()">Dismiss</button>
+        </div>
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <label>
+        Crust
+        <select formControlName="Crust">
+          <option value="" disabled>Choose a crust</option>
+          @for (o of crusts; track o) {
+            <option [value]="o">{{ o }}</option>
+          }
+        </select>
+      </label>
+
+      <label>
+        Flavor
+        <select formControlName="Flavor">
+          <option value="" disabled>Choose a flavor</option>
+          @for (o of flavors; track o) {
+            <option [value]="o">{{ o }}</option>
+          }
+        </select>
+      </label>
+
+      <fieldset>
+        <legend>Size</legend>
+        <div class="row">
+          @for (o of sizes; track o) {
+            <label class="chip">
+              <input type="radio" formControlName="Size" [value]="o" />
+              <span>{{ o }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <label>
+        Table number
+        <input type="number" min="1" step="1" inputmode="numeric" formControlName="Table_No" />
+      </label>
+      @if (form.controls.Table_No.touched && form.controls.Table_No.invalid) {
+        <p class="field-error">Enter a whole table number of 1 or more.</p>
+      }
+
+      @if (submitError()) {
+        <p class="alert error" role="alert">{{ submitError() }}</p>
+      }
+
+      <button type="submit" [disabled]="submitting()">
+        {{ submitting() ? 'Placing order…' : 'Place order' }}
+      </button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="row between">
+      <h2>Orders</h2>
+      <button type="button" class="ghost" (click)="refresh()" [disabled]="listLoading()">Refresh</button>
+    </div>
+
+    @if (notice()) {
+      <p class="alert info" role="status">{{ notice() }}</p>
+    }
+
+    @if (listLoading()) {
+      <p class="muted">Loading…</p>
+    } @else if (listError()) {
+      <p class="alert error">{{ listError() }}</p>
+    } @else if (list().length === 0) {
+      <p class="muted">No orders yet.</p>
+    } @else {
+      <ul class="orders">
+        @for (o of list(); track orderId(o) ?? $index) {
+          <li>
+            <div>
+              <strong>#{{ orderId(o) ?? '?' }}</strong>
+              {{ o.Size }} {{ o.Crust }} {{ o.Flavor }}
+              <span class="muted">· table {{ o.Table_No }}</span>
+            </div>
+            <button
+              type="button"
+              class="danger"
+              (click)="cancel(o)"
+              [disabled]="orderId(o) === undefined || cancelling() === orderId(o)"
+            >
+              {{ cancelling() === orderId(o) ? 'Cancelling…' : 'Cancel' }}
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</div>
