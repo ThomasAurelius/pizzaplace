@@ -22,14 +22,17 @@ Sign in, build a pizza (Crust, Flavor, Size, Table_No), submit it to `/orders`, 
 
 ### Configure the API
 
-Fill in the API details in both environment files:
+**Local development (`npm start`)** goes through the Angular dev-server proxy, so the browser never makes a cross-origin call and CORS doesn't come into it.
 
-- `src/environments/environment.development.ts` is used by `npm start`.
-- `src/environments/environment.ts` is used by `npm run build`.
+- `src/environments/environment.development.ts` uses `apiBaseUrl: '/api'`.
+- `proxy.conf.json` forwards `/api/*` to the real API with the `/api` prefix removed. For example, `/api/auth` goes to `http://127.0.0.1:5000/auth`.
+- If the API runs somewhere else, change `"target"` in `proxy.conf.json` and restart `npm start`.
+
+**Production build (`npm run build`)** uses `src/environments/environment.ts`. Set `apiBaseUrl` to the API's full URL there. The API then has to allow CORS from wherever the app is hosted, or be served from the same origin.
 
 | Setting | Meaning |
 | --- | --- |
-| `apiBaseUrl` | Base URL of the API, no trailing slash, e.g. `https://example.com/api` |
+| `apiBaseUrl` | Base URL of the API with no trailing slash (`/api` in development) |
 | `authPath` | Login path that accepts `{ "username": "...", "password": "..." }` (default `/auth`) |
 | `ordersPath` | Orders path (default `/orders`) |
 
@@ -44,7 +47,6 @@ These are guesses until the real API docs are available. Each is marked `GUESS` 
 - `POST /orders` returns the created order with an id in `Order_ID` (also accepts `id` or `order_id`). See `orderId` in `src/app/core/orders.service.ts`.
 - `GET /orders` returns an array of orders, and `DELETE /orders/{id}` cancels one.
 
-The browser calls the API directly, so the API must allow CORS from `http://localhost:4200` during development.
 
 ### Code layout
 
