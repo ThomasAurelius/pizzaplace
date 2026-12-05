@@ -50,7 +50,7 @@ npm ci
 
 ## Running the application
 
-## I had to replace the requirements.txt text of the backend application with this to get it to run:
+0. ## I had to replace the requirements.txt text of the backend application with this to get it to run:
 attrs==22.1.0
 certifi==2022.9.24
 charset-normalizer==2.1.1
