@@ -44,6 +44,16 @@ describe('Orders', () => {
     return post;
   }
 
+  /** Clicks a Cancel button, then "Yes, cancel" in the same container. */
+  async function confirmCancel(container: Element) {
+    container.querySelector<HTMLButtonElement>('button.danger')!.click();
+    await fixture.whenStable();
+    const yes = [...container.querySelectorAll<HTMLButtonElement>('button.danger')].find((b) =>
+      b.textContent?.includes('Yes, cancel'),
+    )!;
+    yes.click();
+  }
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Orders],
@@ -137,7 +147,7 @@ describe('Orders', () => {
       await setup();
       await placeOrder();
 
-      el.querySelector<HTMLButtonElement>('.alert.success button.danger')!.click();
+      await confirmCancel(el.querySelector('.alert.success')!);
       const del = http.expectOne(`${url}/42`);
       expect(del.request.method).toBe('DELETE');
       del.flush({});
@@ -153,7 +163,7 @@ describe('Orders', () => {
       await setup([saved, other]);
       expect(el.querySelectorAll('.orders li').length).toBe(2);
 
-      el.querySelectorAll<HTMLButtonElement>('.orders li button.danger')[0].click();
+      await confirmCancel(el.querySelectorAll('.orders li')[0]);
       http.expectOne({ method: 'DELETE', url: `${url}/42` }).flush({});
       await fixture.whenStable();
 
@@ -164,13 +174,34 @@ describe('Orders', () => {
 
     it('keeps the order and shows an error when cancel fails', async () => {
       await setup([saved]);
-      el.querySelector<HTMLButtonElement>('.orders li button.danger')!.click();
+      await confirmCancel(el.querySelector('.orders li')!);
       http
         .expectOne({ method: 'DELETE', url: `${url}/42` })
         .flush({}, { status: 500, statusText: 'Server Error' });
       await fixture.whenStable();
 
       expect(el.textContent).toContain('Could not cancel order #42');
+      expect(el.querySelectorAll('.orders li').length).toBe(1);
+    });
+
+    it('asks for confirmation before deleting', async () => {
+      await setup([saved]);
+      el.querySelector<HTMLButtonElement>('.orders li button.danger')!.click();
+      await fixture.whenStable();
+
+      http.expectNone({ method: 'DELETE' });
+      expect(el.querySelector('.orders li')?.textContent).toContain('Cancel #42?');
+    });
+
+    it('keeps the order when the user backs out', async () => {
+      await setup([saved]);
+      el.querySelector<HTMLButtonElement>('.orders li button.danger')!.click();
+      await fixture.whenStable();
+      el.querySelector<HTMLButtonElement>('.orders li button.ghost')!.click();
+      await fixture.whenStable();
+
+      http.expectNone({ method: 'DELETE' });
+      expect(el.querySelector('.orders li')?.textContent).not.toContain('Cancel #42?');
       expect(el.querySelectorAll('.orders li').length).toBe(1);
     });
 
@@ -190,9 +221,7 @@ describe('Orders', () => {
       fixture = TestBed.createComponent(Orders);
       el = fixture.nativeElement;
       fixture.detectChanges();
-      http
-        .expectOne({ method: 'GET', url })
-        .flush({}, { status: 500, statusText: 'Server Error' });
+      http.expectOne({ method: 'GET', url }).flush({}, { status: 500, statusText: 'Server Error' });
       await fixture.whenStable();
       expect(el.textContent).toContain('Could not load orders.');
     });

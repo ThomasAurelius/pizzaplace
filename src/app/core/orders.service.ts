@@ -13,8 +13,10 @@ export interface NewOrder {
 }
 
 /**
- * GUESS: the API is assumed to echo the order back with an id (and maybe a
- * timestamp). `orderId` below handles the likely id field names.
+ * An order as returned by the order-pizza-api backend, e.g.
+ * `{ "Crust": "THIN", "Flavor": "CHEESE", "Order_ID": 2, "Size": "S",
+ *    "Table_No": 5, "Timestamp": "2018-12-12T13:42:13.704148+00:00" }`.
+ * `id` / `order_id` are tolerated as fallbacks by `orderId()`.
  */
 export interface Order extends NewOrder {
   Order_ID?: number | string;
@@ -32,16 +34,17 @@ export class OrdersService {
   private readonly http = inject(HttpClient);
   private readonly url = apiUrl(environment.ordersPath);
 
+  /** `POST /api/orders` (bearer token required). Returns the created order. */
   create(order: NewOrder): Observable<Order> {
     return this.http.post<Order>(this.url, order);
   }
 
-  /** GUESS: assumes GET /orders returns an array of orders. */
+  /** `GET /api/orders`: returns an array of all orders. */
   list(): Observable<Order[]> {
     return this.http.get<Order[]>(this.url);
   }
 
-  /** GUESS: assumes cancelling is DELETE /orders/{id}. */
+  /** `DELETE /api/orders/{Order_ID}`: cancels one order. */
   cancel(id: number | string): Observable<unknown> {
     return this.http.delete(`${this.url}/${encodeURIComponent(String(id))}`);
   }

@@ -10,8 +10,9 @@ export interface LoginRequest {
 }
 
 /**
- * GUESS: the login response shape is not documented yet. We accept the common
- * field names below; adjust `extractToken` once the real response is known.
+ * Response from `POST /api/auth`. The order-pizza-api backend (flask_jwt_extended)
+ * returns `{ "access_token": "<JWT>" }`. `accessToken` and `token` are also accepted
+ * so a backend that names the field differently doesn't break sign-in.
  */
 export interface LoginResponse {
   access_token?: string;
