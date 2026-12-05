@@ -1,6 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
+import {
+  ActivatedRouteSnapshot,
+  Router,
+  RouterStateSnapshot,
+  UrlTree,
+  provideRouter,
+} from '@angular/router';
 import { authGuard, guestGuard } from './auth.guard';
 
 describe('route guards', () => {
@@ -14,8 +20,7 @@ describe('route guards', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient()] });
   });
 
-  const asUrl = (result: unknown) =>
-    TestBed.inject(Router).serializeUrl(result as UrlTree);
+  const asUrl = (result: unknown) => TestBed.inject(Router).serializeUrl(result as UrlTree);
 
   it('authGuard sends signed-out users to /login', () => {
     const result = run(authGuard);

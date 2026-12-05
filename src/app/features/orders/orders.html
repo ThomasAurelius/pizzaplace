@@ -13,9 +13,20 @@
         </span>
         <div class="row">
           @if (orderId(c) !== undefined) {
-            <button type="button" class="danger" (click)="cancel(c)" [disabled]="cancelling() === orderId(c)">
-              {{ cancelling() === orderId(c) ? 'Cancelling…' : 'Cancel this order' }}
-            </button>
+            @if (confirmingCancel() === orderId(c)) {
+              <span class="confirm-text">Cancel order #{{ orderId(c) }}?</span>
+              <button type="button" class="danger" (click)="cancel(c)">Yes, cancel</button>
+              <button type="button" class="ghost" (click)="keepOrder()">Keep it</button>
+            } @else {
+              <button
+                type="button"
+                class="danger"
+                (click)="askCancel(c)"
+                [disabled]="cancelling() === orderId(c)"
+              >
+                {{ cancelling() === orderId(c) ? 'Cancelling…' : 'Cancel this order' }}
+              </button>
+            }
           }
           <button type="button" class="ghost" (click)="dismissConfirmation()">Dismiss</button>
         </div>
@@ -76,7 +87,9 @@
   <section class="card">
     <div class="row between">
       <h2>Orders</h2>
-      <button type="button" class="ghost" (click)="refresh()" [disabled]="listLoading()">Refresh</button>
+      <button type="button" class="ghost" (click)="refresh()" [disabled]="listLoading()">
+        Refresh
+      </button>
     </div>
 
     @if (notice()) {
@@ -98,14 +111,22 @@
               {{ o.Size }} {{ o.Crust }} {{ o.Flavor }}
               <span class="muted">· table {{ o.Table_No }}</span>
             </div>
-            <button
-              type="button"
-              class="danger"
-              (click)="cancel(o)"
-              [disabled]="orderId(o) === undefined || cancelling() === orderId(o)"
-            >
-              {{ cancelling() === orderId(o) ? 'Cancelling…' : 'Cancel' }}
-            </button>
+            @if (confirmingCancel() === orderId(o)) {
+              <div class="row">
+                <span class="confirm-text">Cancel #{{ orderId(o) }}?</span>
+                <button type="button" class="danger" (click)="cancel(o)">Yes, cancel</button>
+                <button type="button" class="ghost" (click)="keepOrder()">Keep</button>
+              </div>
+            } @else {
+              <button
+                type="button"
+                class="danger"
+                (click)="askCancel(o)"
+                [disabled]="orderId(o) === undefined || cancelling() === orderId(o)"
+              >
+                {{ cancelling() === orderId(o) ? 'Cancelling…' : 'Cancel' }}
+              </button>
+            }
           </li>
         }
       </ul>

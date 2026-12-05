@@ -62,7 +62,9 @@ describe('auth', () => {
     auth.login({ username: 'test', password: 'test' }).subscribe();
     http.expectOne(apiUrl(environment.authPath)).flush({ token: 'xyz' });
 
-    TestBed.inject(HttpClient).get(apiUrl('/orders')).subscribe({ error: () => {} });
+    TestBed.inject(HttpClient)
+      .get(apiUrl('/orders'))
+      .subscribe({ error: () => undefined });
     http.expectOne(apiUrl('/orders')).flush({}, { status: 401, statusText: 'Unauthorized' });
     expect(auth.isLoggedIn()).toBe(false);
   });

@@ -26,6 +26,8 @@ export class Orders implements OnInit {
   protected readonly listLoading = signal(false);
   protected readonly listError = signal<string | null>(null);
   protected readonly cancelling = signal<number | string | null>(null);
+  /** Id of the order whose Cancel was clicked and is waiting for "Yes, cancel". */
+  protected readonly confirmingCancel = signal<number | string | null>(null);
   protected readonly notice = signal<string | null>(null);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
@@ -65,9 +67,23 @@ export class Orders implements OnInit {
     });
   }
 
+  /** First click on Cancel: ask the user to confirm before deleting. */
+  askCancel(order: Order): void {
+    const id = orderId(order);
+    if (id === undefined) return;
+    this.notice.set(null);
+    this.confirmingCancel.set(id);
+  }
+
+  keepOrder(): void {
+    this.confirmingCancel.set(null);
+  }
+
+  /** Confirmed cancel: deletes the order. */
   cancel(order: Order): void {
     const id = orderId(order);
     if (id === undefined) return;
+    this.confirmingCancel.set(null);
     this.cancelling.set(id);
     this.notice.set(null);
     this.orders.cancel(id).subscribe({
