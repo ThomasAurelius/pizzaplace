@@ -51,7 +51,7 @@ npm ci
 ## Running the application
 
 ## I had to replace the requirements.txt text of the backend application with this to get it to run:
-```attrs==22.1.0
+attrs==22.1.0
 certifi==2022.9.24
 charset-normalizer==2.1.1
 click==8.1.3
@@ -83,7 +83,7 @@ SQLAlchemy==1.4.41
 swagger-ui-bundle==0.0.9
 tornado==6.2
 urllib3==1.26.12
-Werkzeug==2.2.2```
+Werkzeug==2.2.2
 
 
 
