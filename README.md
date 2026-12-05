@@ -50,6 +50,41 @@ npm ci
 
 ## Running the application
 
+## I had to replace the requirements.txt text of the backend application with this to get it to run:
+```attrs==22.1.0
+certifi==2022.9.24
+charset-normalizer==2.1.1
+click==8.1.3
+clickclick==20.10.2
+connexion==2.14.1
+Flask==2.2.2
+Flask-Cors==3.0.10
+Flask-JWT-Extended==4.4.4
+flask-marshmallow==0.14.0
+Flask-SQLAlchemy==3.0.0
+greenlet>=3.3.0,<4.0
+gunicorn==20.1.0
+idna==3.4
+inflection==0.5.1
+itsdangerous==2.1.2
+Jinja2==3.1.2
+jsonschema==4.16.0
+MarkupSafe==2.1.1
+marshmallow==3.18.0
+marshmallow-sqlalchemy==0.28.1
+packaging>=24.0
+PyJWT==2.5.0
+pyparsing==3.0.9
+pyrsistent==0.18.1
+PyYAML==6.0.4
+requests==2.28.1
+six==1.16.0
+SQLAlchemy==1.4.41
+swagger-ui-bundle==0.0.9
+tornado==6.2
+urllib3==1.26.12
+Werkzeug==2.2.2```
+
 1. **Start the backend** so that it listens on `http://127.0.0.1:5000`. Check it with:
 
    ```sh
@@ -269,3 +304,6 @@ There are 44 tests in 7 files:
 | `404 (NOT FOUND)` from Flask | The request reached the backend, but on a path it doesn't have. Check the backend's routes (`flask routes`) and the proxy `"target"`. |
 | "Could not reach the API" | The backend isn't running on `127.0.0.1:5000`, or the proxy target is wrong. |
 | Sent back to login with "Your session ended" | The API rejected the token (401). Sign in again. |
+
+
+
