@@ -83,7 +83,8 @@ SQLAlchemy==1.4.41
 swagger-ui-bundle==0.0.9
 tornado==6.2
 urllib3==1.26.12
-Werkzeug==2.2.2```
+Werkzeug==2.2.2
+```
 
 
 
