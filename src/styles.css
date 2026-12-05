@@ -229,3 +229,4 @@ button.danger:hover:not(:disabled) {
 .confirm-text {
   font-weight: 600;
 }
+.orders .row { flex-wrap: nowrap; }
