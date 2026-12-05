@@ -25,7 +25,7 @@ Sign in, build a pizza (Crust, Flavor, Size, Table_No), submit it to `/orders`, 
 **Local development (`npm start`)** goes through the Angular dev-server proxy, so the browser never makes a cross-origin call and CORS doesn't come into it.
 
 - `src/environments/environment.development.ts` uses `apiBaseUrl: '/api'`.
-- `proxy.conf.json` forwards `/api/*` to the real API with the `/api` prefix removed. For example, `/api/auth` goes to `http://127.0.0.1:5000/auth`.
+- `proxy.conf.json` forwards `/api/*` to the real API unchanged. For example, `/api/auth` goes to `http://127.0.0.1:5000/api/auth`.
 - If the API runs somewhere else, change `"target"` in `proxy.conf.json` and restart `npm start`.
 
 **Production build (`npm run build`)** uses `src/environments/environment.ts`. Set `apiBaseUrl` to the API's full URL there. The API then has to allow CORS from wherever the app is hosted, or be served from the same origin.
