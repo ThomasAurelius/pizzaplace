@@ -4,7 +4,7 @@ An Angular single-page app for ordering pizza at a restaurant table. A user sign
 
 Built with Angular 22 using standalone components, signals, reactive forms, a functional HTTP interceptor and route guards. Unit tests run on Vitest.
 
-> **Note about the API:** the original hosted API at `https://order-pizza-api.herokuapp.com/api` no longer works (Heroku reports that no app is found at that address). To demonstrate the application, it is set up to run against a **local backend server at `http://127.0.0.1:5000`**. See [Running the application](#running-the-application).
+> **Note about the API:** the original hosted API at `https://order-pizza-api.herokuapp.com/api` no longer works (Heroku reports that no app is found at that address). To demonstrate the application, it is set up to run against a **local backend server at `http://127.0.0.1:5000`**. Get the backend and its setup steps from the [order-pizza-api repository](https://github.com/ryan-jeffords-heb/order-pizza-api/blob/main/README.md), then see [Running the application](#running-the-application).
 
 ## Contents
 
@@ -34,7 +34,7 @@ The app also keeps you signed in for the browser session, signs you out when the
 
 - **Node.js** `^22.22.3`, `^24.15.0` or `>=26.0.0`
 - **npm** 10 or later (bundled with Node)
-- **The pizza API backend** running locally at `http://127.0.0.1:5000`. It must expose `POST /api/auth`, `GET`/`POST /api/orders` and `DELETE /api/orders/{id}`.
+- **The pizza API backend** ([order-pizza-api](https://github.com/ryan-jeffords-heb/order-pizza-api/blob/main/README.md)) running locally at `http://127.0.0.1:5000`. It must expose `POST /api/auth`, `GET`/`POST /api/orders` and `DELETE /api/orders/{id}`.
 
 You don't need the Angular CLI installed globally. The npm scripts use the project's local copy.
 
@@ -88,7 +88,7 @@ Werkzeug==2.2.2
 
 
 
-1. **Start the backend** so that it listens on `http://127.0.0.1:5000`. Check it with:
+1. **Start the backend** ([setup instructions](https://github.com/ryan-jeffords-heb/order-pizza-api/blob/main/README.md)) so that it listens on `http://127.0.0.1:5000`. Check it with:
 
    ```sh
    curl -i -X POST http://127.0.0.1:5000/api/auth \
