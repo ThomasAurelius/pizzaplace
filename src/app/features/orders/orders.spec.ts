@@ -1,12 +1,48 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { environment } from '../../../environments/environment';
 import { apiUrl } from '../../core/api';
+import { Order } from '../../core/orders.service';
 import { Orders } from './orders';
 
 describe('Orders', () => {
   let http: HttpTestingController;
-  const url = apiUrl('/orders');
+  let fixture: ComponentFixture<Orders>;
+  let el: HTMLElement;
+  const url = apiUrl(environment.ordersPath);
+
+  const pizza = { Crust: 'Thin', Flavor: 'Cheese', Size: 'L', Table_No: 7 };
+  const saved: Order = { ...pizza, Order_ID: 42 };
+
+  /** Typed handle on the component's protected members. */
+  const cmp = () =>
+    fixture.componentInstance as unknown as {
+      form: {
+        setValue(v: unknown): void;
+        invalid: boolean;
+        controls: Record<string, { setValue(v: unknown): void; invalid: boolean }>;
+      };
+      submit(): void;
+    };
+
+  async function setup(existing: Order[] = []) {
+    fixture = TestBed.createComponent(Orders);
+    el = fixture.nativeElement;
+    fixture.detectChanges();
+    http.expectOne({ method: 'GET', url }).flush(existing);
+    await fixture.whenStable();
+  }
+
+  async function placeOrder(response: Order | null = saved) {
+    cmp().form.setValue(pizza);
+    cmp().submit();
+    const post = http.expectOne({ method: 'POST', url });
+    post.flush(response);
+    http.expectOne({ method: 'GET', url }).flush(response ? [response] : []);
+    await fixture.whenStable();
+    return post;
+  }
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -18,46 +54,155 @@ describe('Orders', () => {
 
   afterEach(() => http.verify());
 
-  it('submits the order, shows a confirmation, and can cancel it', async () => {
-    const fixture = TestBed.createComponent(Orders);
-    fixture.detectChanges();
-    http.expectOne({ method: 'GET', url }).flush([]);
+  describe('form validation', () => {
+    it('does not submit when fields are missing', async () => {
+      await setup();
+      cmp().submit();
+      http.expectNone({ method: 'POST', url });
+    });
 
-    const cmp = fixture.componentInstance as unknown as {
-      form: { setValue(v: unknown): void };
-      submit(): void;
-    };
-    cmp.form.setValue({ Crust: 'Thin', Flavor: 'Cheese', Size: 'L', Table_No: 7 });
-    cmp.submit();
+    it.each([0, -3, 2.5])('rejects table number %s', async (value) => {
+      await setup();
+      cmp().form.setValue({ ...pizza, Table_No: value });
+      expect(cmp().form.controls['Table_No'].invalid).toBe(true);
+      cmp().submit();
+      http.expectNone({ method: 'POST', url });
+    });
 
-    const post = http.expectOne({ method: 'POST', url });
-    expect(post.request.body).toEqual({ Crust: 'Thin', Flavor: 'Cheese', Size: 'L', Table_No: 7 });
-    post.flush({ Crust: 'Thin', Flavor: 'Cheese', Size: 'L', Table_No: 7, Order_ID: 42 });
-    http.expectOne({ method: 'GET', url }).flush([
-      { Crust: 'Thin', Flavor: 'Cheese', Size: 'L', Table_No: 7, Order_ID: 42 },
-    ]);
-    await fixture.whenStable();
-
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.alert.success')?.textContent).toContain('Order #42');
-
-    const cancelBtn = el.querySelector<HTMLButtonElement>('.alert.success button.danger')!;
-    cancelBtn.click();
-    const del = http.expectOne(`${url}/42`);
-    expect(del.request.method).toBe('DELETE');
-    del.flush({});
-    await fixture.whenStable();
-
-    expect(el.querySelector('.alert.success')).toBeNull();
-    expect(el.textContent).toContain('Order #42 was cancelled.');
-    expect(el.textContent).toContain('No orders yet.');
+    it('shows a hint under an invalid table number after submit', async () => {
+      await setup();
+      cmp().form.setValue({ ...pizza, Table_No: 0 });
+      cmp().submit();
+      await fixture.whenStable();
+      expect(el.querySelector('.field-error')?.textContent).toContain('whole table number');
+    });
   });
 
-  it('does not submit an incomplete form', () => {
-    const fixture = TestBed.createComponent(Orders);
-    fixture.detectChanges();
-    http.expectOne({ method: 'GET', url }).flush([]);
-    (fixture.componentInstance as unknown as { submit(): void }).submit();
-    http.expectNone({ method: 'POST', url });
+  describe('submitting', () => {
+    it('POSTs Crust, Flavor, Size and an integer Table_No', async () => {
+      await setup();
+      cmp().form.setValue({ ...pizza, Table_No: '7' });
+      cmp().submit();
+      const post = http.expectOne({ method: 'POST', url });
+      expect(post.request.body).toEqual(pizza);
+      expect(typeof post.request.body.Table_No).toBe('number');
+      post.flush(saved);
+      http.expectOne({ method: 'GET', url }).flush([saved]);
+    });
+
+    it('shows a confirmation with the order details and resets the form', async () => {
+      await setup();
+      await placeOrder();
+      const confirmation = el.querySelector('.alert.success')?.textContent ?? '';
+      expect(confirmation).toContain('Order placed!');
+      expect(confirmation).toContain('Order #42');
+      expect(confirmation).toContain('L Thin Cheese for table 7');
+      expect(cmp().form.invalid).toBe(true); // reset back to empty
+    });
+
+    it('still confirms using the submitted values when the API returns no body', async () => {
+      await setup();
+      await placeOrder(null);
+      const confirmation = el.querySelector('.alert.success')?.textContent ?? '';
+      expect(confirmation).toContain('L Thin Cheese for table 7');
+      // No id means nothing to cancel from the confirmation.
+      expect(el.querySelector('.alert.success button.danger')).toBeNull();
+    });
+
+    it('shows the API error and keeps the form values when submit fails', async () => {
+      await setup();
+      cmp().form.setValue(pizza);
+      cmp().submit();
+      http
+        .expectOne({ method: 'POST', url })
+        .flush({ msg: 'Kitchen closed' }, { status: 503, statusText: 'Unavailable' });
+      await fixture.whenStable();
+
+      expect(el.querySelector('.alert.error')?.textContent).toContain('Kitchen closed');
+      expect(el.querySelector('.alert.success')).toBeNull();
+      expect(cmp().form.invalid).toBe(false);
+    });
+
+    it('can dismiss the confirmation', async () => {
+      await setup();
+      await placeOrder();
+      el.querySelector<HTMLButtonElement>('.alert.success button.ghost')!.click();
+      await fixture.whenStable();
+      expect(el.querySelector('.alert.success')).toBeNull();
+    });
+  });
+
+  describe('cancelling', () => {
+    it('cancels the just-placed order from the confirmation', async () => {
+      await setup();
+      await placeOrder();
+
+      el.querySelector<HTMLButtonElement>('.alert.success button.danger')!.click();
+      const del = http.expectOne(`${url}/42`);
+      expect(del.request.method).toBe('DELETE');
+      del.flush({});
+      await fixture.whenStable();
+
+      expect(el.querySelector('.alert.success')).toBeNull();
+      expect(el.textContent).toContain('Order #42 was cancelled.');
+      expect(el.textContent).toContain('No orders yet.');
+    });
+
+    it('cancels an order from the list and removes only that one', async () => {
+      const other: Order = { ...pizza, Flavor: 'Veggie', Order_ID: 7 };
+      await setup([saved, other]);
+      expect(el.querySelectorAll('.orders li').length).toBe(2);
+
+      el.querySelectorAll<HTMLButtonElement>('.orders li button.danger')[0].click();
+      http.expectOne({ method: 'DELETE', url: `${url}/42` }).flush({});
+      await fixture.whenStable();
+
+      const rows = el.querySelectorAll('.orders li');
+      expect(rows.length).toBe(1);
+      expect(rows[0].textContent).toContain('Veggie');
+    });
+
+    it('keeps the order and shows an error when cancel fails', async () => {
+      await setup([saved]);
+      el.querySelector<HTMLButtonElement>('.orders li button.danger')!.click();
+      http
+        .expectOne({ method: 'DELETE', url: `${url}/42` })
+        .flush({}, { status: 500, statusText: 'Server Error' });
+      await fixture.whenStable();
+
+      expect(el.textContent).toContain('Could not cancel order #42');
+      expect(el.querySelectorAll('.orders li').length).toBe(1);
+    });
+
+    it('disables cancel for orders without an id', async () => {
+      await setup([{ ...pizza }]);
+      expect(el.querySelector<HTMLButtonElement>('.orders li button.danger')!.disabled).toBe(true);
+    });
+  });
+
+  describe('orders list', () => {
+    it('shows an empty state', async () => {
+      await setup([]);
+      expect(el.textContent).toContain('No orders yet.');
+    });
+
+    it('shows an error when orders cannot be loaded', async () => {
+      fixture = TestBed.createComponent(Orders);
+      el = fixture.nativeElement;
+      fixture.detectChanges();
+      http
+        .expectOne({ method: 'GET', url })
+        .flush({}, { status: 500, statusText: 'Server Error' });
+      await fixture.whenStable();
+      expect(el.textContent).toContain('Could not load orders.');
+    });
+
+    it('reloads when Refresh is clicked', async () => {
+      await setup([]);
+      el.querySelector<HTMLButtonElement>('.row.between button')!.click();
+      http.expectOne({ method: 'GET', url }).flush([saved]);
+      await fixture.whenStable();
+      expect(el.querySelectorAll('.orders li').length).toBe(1);
+    });
   });
 });
