@@ -321,3 +321,6 @@ There are 46 tests in 7 files:
 | `404 (NOT FOUND)` from Flask                                                | The request reached the backend, but on a path it doesn't have. Check the backend's routes (`flask routes`) and the proxy `"target"`. |
 | "Could not reach the API"                                                   | The backend isn't running on `127.0.0.1:5000`, or the proxy target is wrong.                                                          |
 | Sent back to login with "Your session ended"                                | The API rejected the token (401). Sign in again.                                                                                      |
+
+## AI Usage
+Claude Code was used for most of the Angular work; GitHub Copilot was used for Pr review and initiating the repository. Claude was chosen, mostly because I have the most experience with it, as I have seen better results when comparing Claude to ChatGPT when using them side by side.
