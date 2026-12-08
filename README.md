@@ -323,4 +323,5 @@ There are 46 tests in 7 files:
 | Sent back to login with "Your session ended"                                | The API rejected the token (401). Sign in again.                                                                                      |
 
 ## AI Usage
+
 Claude Code was used for most of the Angular work; GitHub Copilot was used for Pr review and initiating the repository. Claude was chosen, mostly because I have the most experience with it, as I have seen better results when comparing Claude to ChatGPT when using them side by side.

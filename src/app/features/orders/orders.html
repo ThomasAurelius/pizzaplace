@@ -36,25 +36,42 @@
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <label>
         Crust
-        <select formControlName="Crust">
+        <select
+          formControlName="Crust"
+          [attr.aria-invalid]="showError('Crust')"
+          [attr.aria-describedby]="showError('Crust') ? 'crust-error' : null"
+        >
           <option value="" disabled>Choose a crust</option>
           @for (o of crusts; track o) {
             <option [value]="o">{{ o }}</option>
           }
         </select>
       </label>
+      @if (showError('Crust')) {
+        <p class="field-error" id="crust-error">Please choose a crust.</p>
+      }
 
       <label>
         Flavor
-        <select formControlName="Flavor">
+        <select
+          formControlName="Flavor"
+          [attr.aria-invalid]="showError('Flavor')"
+          [attr.aria-describedby]="showError('Flavor') ? 'flavor-error' : null"
+        >
           <option value="" disabled>Choose a flavor</option>
           @for (o of flavors; track o) {
             <option [value]="o">{{ o }}</option>
           }
         </select>
       </label>
+      @if (showError('Flavor')) {
+        <p class="field-error" id="flavor-error">Please choose a flavor.</p>
+      }
 
-      <fieldset>
+      <fieldset
+        [attr.aria-invalid]="showError('Size')"
+        [attr.aria-describedby]="showError('Size') ? 'size-error' : null"
+      >
         <legend>Size</legend>
         <div class="row">
           @for (o of sizes; track o) {
@@ -64,14 +81,36 @@
             </label>
           }
         </div>
+        @if (showError('Size')) {
+          <p class="field-error" id="size-error">Please choose a size.</p>
+        }
       </fieldset>
 
       <label>
         Table number
-        <input type="number" min="1" step="1" inputmode="numeric" formControlName="Table_No" />
+        <input
+          type="number"
+          min="1"
+          step="1"
+          inputmode="numeric"
+          formControlName="Table_No"
+          [attr.aria-invalid]="showError('Table_No')"
+          [attr.aria-describedby]="showError('Table_No') ? 'table-error' : null"
+        />
       </label>
-      @if (form.controls.Table_No.touched && form.controls.Table_No.invalid) {
-        <p class="field-error">Enter a whole table number of 1 or more.</p>
+      @if (showError('Table_No')) {
+        <p class="field-error" id="table-error">Enter a whole table number of 1 or more.</p>
+      }
+
+      @if (submitAttempted() && missingFields().length > 0) {
+        <div class="alert error validation-summary" role="alert">
+          <strong>Your order isn't complete yet. Please select:</strong>
+          <ul>
+            @for (field of missingFields(); track field) {
+              <li>{{ field }}</li>
+            }
+          </ul>
+        </div>
       }
 
       @if (submitError()) {

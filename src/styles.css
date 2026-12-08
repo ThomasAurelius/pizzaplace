@@ -183,6 +183,18 @@ button.danger:hover:not(:disabled) {
   margin: -0.5rem 0 0;
   font-size: 0.85rem;
 }
+fieldset .field-error {
+  margin-top: 0.4rem;
+}
+input[aria-invalid='true'],
+select[aria-invalid='true'],
+fieldset[aria-invalid='true'] .chip {
+  border-color: var(--danger);
+}
+.validation-summary ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
 
 .alert {
   margin: 0 0 1rem;

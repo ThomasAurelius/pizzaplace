@@ -18,6 +18,8 @@ export class Orders implements OnInit {
   protected readonly sizes = SIZES;
   protected readonly orderId = orderId;
 
+  /** True once Place order was clicked with missing or invalid fields. */
+  protected readonly submitAttempted = signal(false);
   protected readonly submitting = signal(false);
   protected readonly submitError = signal<string | null>(null);
   protected readonly confirmation = signal<Order | null>(null);
@@ -37,15 +39,39 @@ export class Orders implements OnInit {
     Table_No: [1, [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)]],
   });
 
+  /** Form fields in display order, with the label used in validation messages. */
+  private readonly fieldLabels = {
+    Crust: 'Crust',
+    Flavor: 'Flavor',
+    Size: 'Size',
+    Table_No: 'Table number',
+  } as const;
+
+  /** Labels of the fields that still need a value (or a valid one). */
+  protected missingFields(): string[] {
+    const controls = this.form.controls;
+    return (Object.keys(this.fieldLabels) as (keyof typeof this.fieldLabels)[])
+      .filter((key) => controls[key].invalid)
+      .map((key) => this.fieldLabels[key]);
+  }
+
+  /** Whether to show the inline message for one field. */
+  protected showError(field: keyof typeof this.fieldLabels): boolean {
+    const control = this.form.controls[field];
+    return control.invalid && (this.submitAttempted() || (field === 'Table_No' && control.touched));
+  }
+
   ngOnInit(): void {
     this.refresh();
   }
 
   submit(): void {
     if (this.form.invalid) {
+      this.submitAttempted.set(true);
       this.form.markAllAsTouched();
       return;
     }
+    this.submitAttempted.set(false);
     const raw = this.form.getRawValue();
     const order: NewOrder = { ...raw, Table_No: Math.trunc(Number(raw.Table_No)) };
 
@@ -58,6 +84,7 @@ export class Orders implements OnInit {
         // Fall back to what we sent if the API returns an empty body.
         this.confirmation.set({ ...order, ...(created ?? {}) });
         this.form.reset();
+        this.submitAttempted.set(false);
         this.refresh();
       },
       error: (err) => {
