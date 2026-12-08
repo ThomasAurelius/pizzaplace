@@ -79,6 +79,72 @@ describe('Orders', () => {
       http.expectNone({ method: 'POST', url });
     });
 
+    it('shows no validation messages before Place order is clicked', async () => {
+      await setup();
+      expect(el.querySelector('.validation-summary')).toBeNull();
+      expect(el.querySelectorAll('.field-error').length).toBe(0);
+    });
+
+    it('lists every missing option when Place order is clicked on an empty form', async () => {
+      await setup();
+      el.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+      await fixture.whenStable();
+
+      http.expectNone({ method: 'POST', url });
+      const items = [...el.querySelectorAll('.validation-summary li')].map((li) =>
+        li.textContent?.trim(),
+      );
+      expect(items).toEqual(['Crust', 'Flavor', 'Size']);
+      const errors = el.textContent ?? '';
+      expect(errors).toContain('Please choose a crust.');
+      expect(errors).toContain('Please choose a flavor.');
+      expect(errors).toContain('Please choose a size.');
+    });
+
+    it('names only the options that are still missing', async () => {
+      await setup();
+      cmp().form.setValue({ ...pizza, Flavor: '', Size: '' });
+      cmp().submit();
+      await fixture.whenStable();
+
+      const items = [...el.querySelectorAll('.validation-summary li')].map((li) =>
+        li.textContent?.trim(),
+      );
+      expect(items).toEqual(['Flavor', 'Size']);
+      expect(el.textContent).not.toContain('Please choose a crust.');
+    });
+
+    it('updates the messages as the user fills in the missing options', async () => {
+      await setup();
+      cmp().form.setValue({ ...pizza, Crust: '', Size: '' });
+      cmp().submit();
+      await fixture.whenStable();
+
+      const crust = el.querySelector<HTMLSelectElement>('select[formcontrolname="Crust"]')!;
+      crust.value = crust.options[1].value;
+      crust.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+      expect(
+        [...el.querySelectorAll('.validation-summary li')].map((li) => li.textContent?.trim()),
+      ).toEqual(['Size']);
+
+      el.querySelector<HTMLInputElement>('input[type="radio"]')!.click();
+      await fixture.whenStable();
+      expect(el.querySelector('.validation-summary')).toBeNull();
+      expect(el.querySelectorAll('.field-error').length).toBe(0);
+    });
+
+    it('clears the messages after a successful order', async () => {
+      await setup();
+      cmp().submit();
+      await fixture.whenStable();
+      expect(el.querySelector('.validation-summary')).not.toBeNull();
+
+      await placeOrder();
+      expect(el.querySelector('.validation-summary')).toBeNull();
+      expect(el.querySelectorAll('.field-error').length).toBe(0);
+    });
+
     it('shows a hint under an invalid table number after submit', async () => {
       await setup();
       cmp().form.setValue({ ...pizza, Table_No: 0 });
